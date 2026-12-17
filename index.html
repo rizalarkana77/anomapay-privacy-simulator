@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What Does The Chain See? — AnomaPay Privacy Simulator</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;padding:24px}
+h1{font-size:28px}.badge{background:#f5b301;color:#111;padding:2px 10px;border-radius:99px;font-weight:700;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1000px}
+.card{background:#141b33;border:1px solid #2a3560;border-radius:14px;padding:18px}
+.bad{border-color:#8a2b2b}.good{border-color:#1f7a4d}
+label{display:block;margin:10px 0 4px;font-size:13px;color:#9fb0d8}
+input{width:100%;padding:9px;border-radius:8px;border:1px solid #2a3560;background:#0b1020;color:#fff;box-sizing:border-box}
+button{background:#f5b301;border:0;padding:11px 18px;border-radius:9px;font-weight:700;cursor:pointer;margin:14px 8px 0 0}
+pre{white-space:pre-wrap;font-size:13px;background:#0b1020;padding:12px;border-radius:9px}
+.small{color:#9fb0d8;font-size:13px;max-width:1000px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<h1>What Does The Chain See? <span class="badge">SIMULATION</span></h1>
+<p class="small">An educational simulator for the BNB Chain Privacy Hackathon — AnomaPay track
+“Onchain Privacy Made Easy”. <b>No real funds move here and there is no live AnomaPay
+integration.</b> The shielded model follows the official AnomaPay docs: you deposit ERC-20
+into a shielded pool, the pool total stays public, and internal transfers are visible
+only to the parties involved. Try a salary payment and compare both worlds.</p>
+
+<div class="card" style="max-width:1000px">
+<label>From (wallet)</label><input id="from" value="0xEmployerWallet">
+<label>To (wallet)</label><input id="to" value="0xEmployeeWallet">
+<label>Amount (USDT)</label><input id="amount" type="number" value="250">
+<label>Memo</label><input id="memo" value="Salary December">
+<button id="run">Compare views</button>
+<button id="receipt">Download privacy receipt (JSON)</button>
+<button id="link">Generate simulated payment link</button>
+<pre id="linkout"></pre>
+</div>
+
+<div class="grid" style="margin-top:16px">
+<div class="card bad"><h2>Transparent ERC-20 on BSC</h2><pre id="transparent"></pre></div>
+<div class="card good"><h2>Shielded via AnomaPay (simulated)</h2><pre id="shielded"></pre></div>
+</div>
+
+<p class="small">Guided real-world flow (on the official app, not here):
+1) Shield — deposit USDT into the AnomaPay pool at anomapay.app.
+2) Send — transfer to the receiver's Pay Address; only you two see it.
+3) Unshield — receiver withdraws to any EVM wallet.
+Gas can be paid in the transfer token. This page never asks for keys or funds.</p>
+
+<script type="module">
+import { transparentView, shieldedView, privacyReceipt, simulatedPayAddress, paymentLink, parsePaymentLink } from "./src/simulator.js";
+const $ = id => document.getElementById(id);
+const input = () => ({ from: $("from").value, to: $("to").value, amount: Number($("amount").value), token: "USDT", memo: $("memo").value });
+function render(){ $("transparent").textContent = JSON.stringify(transparentView(input()), null, 2);
+  $("shielded").textContent = JSON.stringify(shieldedView(input()), null, 2); }
+$("run").onclick = render; render();
+$("receipt").onclick = () => { const blob = new Blob([JSON.stringify(privacyReceipt(input()), null, 2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "privacy-receipt.json"; a.click(); };
+$("link").onclick = () => { const seed = [...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const payAddress = simulatedPayAddress(seed);
+  $("linkout").textContent = "Simulated Pay Address (NOT a real Anoma address):\n" + payAddress + "\n\nPayment link:\n" +
+    paymentLink({ payAddress, amount: input().amount, memo: input().memo }); };
+const q = parsePaymentLink(location.href);
+if (q.payAddress) { $("amount").value = q.amount || 250; $("memo").value = q.memo; render();
+  $("linkout").textContent = "Opened from payment link to " + q.payAddress + " — simulation only, nothing will be sent."; }
+</script></body></html>

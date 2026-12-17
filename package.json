@@ -1,0 +1,1 @@
+{"description":"What Does The Chain See? — honest AnomaPay privacy simulator (no real funds, no live integration)","license":"MIT","name":"anomapay-privacy-simulator","scripts":{"test":"node --test"},"type":"module","version":"1.0.0"}
